@@ -1,0 +1,9 @@
+.DS_Store
+dist/
+__pycache__/
+*.py[cod]
+.sync-*/
+!/.gitignore
+# Generated classic-script assets; rebuilt for file:// and GitHub Pages support.
+public/app.bundle.js
+public/data/catalog-data.js

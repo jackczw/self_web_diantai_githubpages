@@ -1,0 +1,85 @@
+name: Publish website and update catalog
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      update_catalog:
+        description: Fetch and validate a fresh complete Radio Browser snapshot
+        type: boolean
+        default: true
+  # This inexpensive daily check fetches stations only when the last successful
+  # snapshot is at least 60 days old. Cron day-of-month */60 is NOT a 60-day interval.
+  schedule:
+    - cron: '17 4 * * *'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: radio-catalog-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Test query links, exports, retries, and failed-update preservation
+        run: npm test
+      - name: Fetch a fresh catalog if requested or 60 days have elapsed
+        id: sync
+        if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.update_catalog)
+        env:
+          FORCE_UPDATE: ${{ github.event_name == 'workflow_dispatch' && inputs.update_catalog }}
+        run: |
+          if [ "$FORCE_UPDATE" = "true" ]; then
+            python3 scripts/sync_catalog.py --force
+          else
+            python3 scripts/sync_catalog.py
+          fi
+      - name: Validate files and build the website
+        run: npm run build
+      - name: Save the verified snapshot
+        if: steps.sync.outputs.changed == 'true'
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add public/data
+          if ! git diff --cached --quiet; then
+            git commit -m 'Update verified Radio Browser snapshot'
+            git push origin HEAD:main
+          fi
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+      - name: Upload website
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
