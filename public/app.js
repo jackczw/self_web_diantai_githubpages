@@ -40,6 +40,10 @@ function filters() {
   return data;
 }
 function message(text = '', error = false) { $('app-message').textContent = text; $('app-message').classList.toggle('error', error); }
+function linkFeedback(text = '', error = false) {
+  $('link-feedback').textContent = text;
+  $('link-feedback').classList.toggle('error', error);
+}
 function summary() {
   const f = filters(), parts = [];
   if (f.name) parts.push(t('名称：{name}',{name:f.name}));
@@ -57,33 +61,48 @@ function summary() {
 }
 function generate() {
   const f = filters();
+  summary();
   if (+f.bitrateMax && +f.bitrateMax < +f.bitrateMin) {
-    $('copy-link').disabled = true; message(t('最高码率不能低于最低码率。'),true); return;
+    $('generated-url').value = '';
+    $('copy-link').disabled = true;
+    $('link-state').textContent = '';
+    linkFeedback(t('最高码率不能低于最低码率。'), true);
+    return;
   }
   $('generated-url').value = generateLink(f,$('link-format').value,$('mirror').value);
-  $('copy-link').disabled = false; $('link-state').textContent = t('已生成'); summary();
-  message(+f.limit === 200000 ? t('“全部匹配”的接口响应可能超过播放器导入上限；大目录建议下载本站 JSON 分包。') : '');
+  $('copy-link').disabled = false;
+  $('link-state').textContent = t('已生成');
+  linkFeedback(+f.limit === 200000 ? t('“全部匹配”的接口响应可能超过播放器导入上限；大目录建议下载本站 JSON 分包。') : '');
 }
 function changed() {
-  summary(); message(); $('export-parts')?.remove();
-  if ($('generated-url').value) { $('link-state').textContent = t('条件已变更，请重新生成'); $('copy-link').disabled = true; }
+  generate();
+  message();
+  $('export-parts')?.remove();
   for (const btn of document.querySelectorAll('[data-tag]')) btn.classList.toggle('active',btn.dataset.tag === form.elements.tag.value);
   if (activeTab === 'file') updatePreview();
 }
 form.addEventListener('input',changed);
-form.addEventListener('change',changed);
-form.addEventListener('reset',() => setTimeout(() => { renderTagOptions(); changed(); if (activeTab === 'link') generate(); },0));
+form.addEventListener('reset',() => setTimeout(() => { renderTagOptions(); changed(); },0));
 form.addEventListener('submit',event => { event.preventDefault(); if (activeTab === 'file') updatePreview(); else generate(); });
 for (const button of document.querySelectorAll('[data-tag]')) button.addEventListener('click',() => {
   $('tag-search').value = ''; renderTagOptions(button.dataset.tag); changed();
 });
-for (const id of ['mirror','link-format']) $(id).addEventListener('change',() => { if ($('generated-url').value && !$('copy-link').disabled) generate(); });
+for (const id of ['mirror','link-format']) $(id).addEventListener('change',generate);
 $('tag-search').addEventListener('input',event => { event.stopPropagation(); renderTagOptions(); });
 $('tag-search').addEventListener('change',event => event.stopPropagation());
 $('copy-link').addEventListener('click',async () => {
   const field = $('generated-url');
-  try { await navigator.clipboard.writeText(field.value); message(t('链接已复制，在播放器中粘贴并预览后导入。')); }
-  catch { field.focus(); field.select(); message(t('请长按或按 ⌘C / Ctrl+C，复制已选中的链接。')); }
+  const link = field.value;
+  if (!link) return;
+  try {
+    await navigator.clipboard.writeText(link);
+    if (field.value === link) linkFeedback(t('链接已复制，在播放器中粘贴并预览后导入。'));
+  } catch {
+    if (field.value !== link) return;
+    field.focus({preventScroll:true});
+    field.select();
+    linkFeedback(t('请长按或按 ⌘C / Ctrl+C，复制已选中的链接。'));
+  }
 });
 async function selectTab(tab,focus = false) {
   activeTab = tab; message();

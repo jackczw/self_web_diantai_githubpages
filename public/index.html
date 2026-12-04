@@ -44,7 +44,13 @@
           <section id="link-panel" role="tabpanel" aria-labelledby="link-tab">
             <div class="result-heading"><span class="round-icon" aria-hidden="true">⌁</span><div><h3>把你喜欢的电台，连起来。</h3><p>复制生成的链接，在播放器的清单导入入口粘贴。</p></div></div>
             <div class="link-settings"><label>清单格式<select id="link-format"><option value="json">JSON · 保留分类和坐标</option><option value="m3u">M3U · 通用播放清单</option><option value="pls">PLS · 播放清单</option></select></label><label>接口镜像<select id="mirror"><option value="de1.api.radio-browser.info">德国 · de1</option><option value="nl1.api.radio-browser.info">荷兰 · nl1</option><option value="at1.api.radio-browser.info">奥地利 · at1</option></select></label></div>
-            <div class="generated-box"><div class="generated-heading"><span>你的清单链接</span><span id="link-state">等待生成</span></div><label class="sr-only" for="generated-url">生成的清单链接</label><textarea id="generated-url" rows="5" readonly placeholder="选择左侧条件，点击“生成链接”。"></textarea><button id="copy-link" class="primary-button" type="button" disabled>复制链接</button></div>
+            <div class="generated-box">
+              <div class="generated-heading"><span>你的清单链接</span><span id="link-state">等待生成</span></div>
+              <label class="sr-only" for="generated-url">生成的清单链接</label>
+              <textarea id="generated-url" rows="5" readonly></textarea>
+              <button id="copy-link" class="primary-button" type="button" aria-describedby="link-feedback" disabled>复制链接</button>
+              <p id="link-feedback" class="link-feedback" role="status"></p>
+            </div>
             <p id="criteria-summary" class="criteria-summary">默认：检查通过 · 近期热度 · 最多 1,000 个</p>
             <div class="tip"><span aria-hidden="true">i</span><p><strong>接口打不开？换一个镜像再生成。</strong>这些链接直接请求 Radio Browser，可能受网络或服务状态影响。你也可以下载本站提供的清单文件。</p></div>
             <div class="steps"><div><b>01</b><span>选择筛选条件</span></div><div><b>02</b><span>生成并复制链接</span></div><div><b>03</b><span>在播放器内导入</span></div></div>
